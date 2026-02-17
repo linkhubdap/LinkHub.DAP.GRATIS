@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinkHub.DAP | Pro Master Edition</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --name-color: #1a1a1a;
+            --bio-color: #6c757d;
+            --wave-color: #000000;
+            --pro-gold: #d4af37;
+            --pro-gradient: linear-gradient(135deg, #d4af37 0%, #f1d592 100%);
+            --border-radius-pill: 50px;
+            --border-radius-soft: 20px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-color); min-height: 100vh; display: flex; flex-direction: column; align-items: center; transition: 0.3s; padding-bottom: 50px; }
+
+        /* --- PÁGINA PÚBLICA (AJUSTADO PARA O TOPO) --- */
+        header { width: 100%; padding: 10px 0; text-align: center; z-index: 5; } /* Reduzi de 25px para 10px */
+        #watermark { font-size: 0.8rem; font-weight: 800; letter-spacing: 2px; color: #333; opacity: 0.5; }
+        #user-brand { display: none; font-weight: 800; text-transform: uppercase; margin-top: 2px; }
+
+        #view-page { width: 100%; max-width: 420px; padding: 5px 20px; text-align: center; z-index: 2; } /* Reduzi o padding superior para 5px */
+        #d-name { font-size: 1.8rem; font-weight: 800; margin-bottom: 2px; color: var(--name-color); } /* Reduzi a margem inferior */
+        #d-bio { font-size: 1rem; margin-bottom: 15px; color: var(--bio-color); line-height: 1.4; white-space: pre-wrap; } /* Reduzi de 25px para 15px */
+
+        .video-container { width: 100%; aspect-ratio: 16/9; margin-bottom: 15px; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .video-container iframe { width: 100%; height: 100%; border: none; }
+
+        .featured-button { 
+            display: block; padding: 22px; margin-bottom: 20px; border-radius: 20px; 
+            text-decoration: none; font-weight: 800; font-size: 1.1rem;
+            animation: pulse-animation 2s infinite; border: none; text-align: center;
+        }
+        @keyframes pulse-animation {
+            0% { transform: scale(1); box-shadow: 0 0 0 0px rgba(0, 0, 0, 0.2); }
+            50% { transform: scale(1.03); box-shadow: 0 0 0 15px rgba(0, 0, 0, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0px rgba(0, 0, 0, 0); }
+        }
+
+        .link-button { display: block; padding: 18px; margin-bottom: 12px; border-radius: 20px; text-decoration: none; font-weight: 600; box-shadow: 0 4px 10px rgba(0,0,0,0.05); transition: 0.2s; }
+
+        /* --- PAINEL ADMIN --- */
+        .edit-trigger { position: fixed; top: 15px; right: 20px; width: 40px; height: 40px; background: white; border-radius: 50%; border: 1px solid #ddd; cursor: pointer; z-index: 1000; display: flex; align-items: center; justify-content: center; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        #edit-panel { display: none; position: fixed; bottom: 0; width: 100%; height: 94vh; background: #fff; z-index: 2000; overflow-y: auto; border-radius: 30px 30px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,0.1); }
+        .admin-content { padding: 25px; max-width: 500px; margin: 0 auto; }
+        
+        .section-box { background: #f8f9fa; padding: 20px; border-radius: 25px; border: 1px solid #eee; margin-bottom: 20px; position: relative; }
+        .section-title { font-size: 0.75rem; font-weight: 900; text-transform: uppercase; margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between; color: #555; }
+        
+        .pro-label { background: var(--pro-gold); color: white; font-size: 10px; padding: 2px 8px; border-radius: 50px; }
+        .pro-feature-locked { opacity: 0.3; pointer-events: none; filter: grayscale(1); }
+        .unlock-link { color: var(--pro-gold); font-size: 11px; font-weight: 800; cursor: pointer; display: block; margin-top: 10px; text-align: right; }
+
+        input[type="text"], input[type="password"], textarea { 
+            width: 100%; padding: 14px 20px; border: 1.5px solid #e0e0e0; border-radius: var(--border-radius-pill); margin-top: 8px; font-size: 14px; outline: none;
+        }
+        textarea { border-radius: var(--border-radius-soft); resize: none; }
+
+        input[type="color"] {
+            -webkit-appearance: none; appearance: none; width: 32px; height: 32px; background-color: transparent; border: 2px solid #e0e0e0; border-radius: 50%; cursor: pointer; padding: 0; overflow: hidden; vertical-align: middle;
+        }
+        input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
+
+        .color-picker-wrap { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 12px; font-weight: 600; }
+
+        .modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); backdrop-filter: blur(8px); z-index: 5000; align-items:center; justify-content:center; }
+        .modal-card { background: white; padding: 30px; border-radius: 35px; width: 90%; max-width: 350px; text-align: center; }
+        
+        button { cursor: pointer; border: none; transition: 0.3s; }
+
+        .ocean { height: 80px; width: 100%; position: fixed; bottom: 0; z-index: 1; pointer-events: none; }
+        .wave { background: url('https://s3-us-west-2.amazonaws.com/s.cdpn.io/85486/wave.svg') repeat-x; position: absolute; bottom: 0; width: 6400px; height: 100%; animation: wave-move 10s infinite linear; background-color: var(--wave-color); -webkit-mask-image: url('https://s3-us-west-2.amazonaws.com/s.cdpn.io/85486/wave.svg'); }
+        @keyframes wave-move { from { transform: translateX(0); } to { transform: translateX(-1600px); } }
+
+        .video-input-item { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .video-input-item input { margin-top: 0 !important; }
+        .remove-v-btn { background: #fee2e2; color: #ef4444; width: 38px; height: 38px; border-radius: 50%; font-weight: 800; flex-shrink: 0; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div id="watermark">LinkHub.DAP</div>
+        <div id="user-brand">MARCA PRO</div>
+    </header>
+
+    <button class="edit-trigger" onclick="openAuthModal()">⚙️</button>
+
+    <div id="view-page">
+        <h1 id="d-name">Carregando...</h1>
+        <p id="d-bio">Carregando...</p>
+        <div id="v-container"></div>
+        <div id="f-container"></div>
+        <div id="l-container"></div>
+    </div>
+
+    <div id="edit-panel">
+        <div class="admin-content">
+            <h2 style="font-weight:900; margin-bottom:20px; text-align: center;">Configurações</h2>
+            
+            <button onclick="openBuy('master')" style="width:100%; background:none; color:var(--pro-gold); font-size:11px; font-weight:800; margin-bottom:20px;">Inserir código de ativação PRO</button>
+
+            <div class="section-box">
+                <div class="section-title">👤 Perfil</div>
+                <input type="text" id="in-name" placeholder="Nome">
+                <textarea id="in-bio" placeholder="Bio" rows="2"></textarea>
+                <div class="color-picker-wrap">
+                    Nome: <input type="color" id="col-name">
+                    Bio: <input type="color" id="col-bio">
+                </div>
+            </div>
+
+            <div class="section-box">
+                <div class="section-title">🔥 Destaque Pulsante <span class="pro-label">PRO</span></div>
+                <div id="box-featured" class="pro-feature-locked">
+                    <input type="text" id="in-feat-t" placeholder="Título">
+                    <input type="text" id="in-feat-u" placeholder="Link">
+                    <div class="color-picker-wrap">
+                        Botão: <input type="color" id="col-feat-bg">
+                        Texto: <input type="color" id="col-feat-tx">
+                    </div>
+                    <label style="display:block; margin-top:10px; font-size:12px;"><input type="checkbox" id="c-feat-active"> Ativar Pulsação</label>
+                </div>
+                <span id="link-featured" class="unlock-link" onclick="openBuy('featured')">🔓 Ativar Módulo</span>
+            </div>
+
+            <div class="section-box">
+                <div class="section-title">🎬 Vídeos <span class="pro-label">PRO</span></div>
+                <div id="box-videos" class="pro-feature-locked">
+                    <div id="edit-v-list"></div>
+                    <button onclick="addItem('video')" style="width:100%; margin-top:10px; padding: 12px; background: #eee; font-weight: 700; border-radius: 15px;">+ Link YouTube</button>
+                </div>
+                <span id="link-videos" class="unlock-link" onclick="openBuy('videos')">🔓 Ativar Vídeos</span>
+            </div>
+
+            <div class="section-box">
+                <div class="section-title">📊 Analytics <span class="pro-label">PRO</span></div>
+                <div id="box-stats" class="pro-feature-locked"><canvas id="clickChart"></canvas></div>
+                <span id="link-stats" class="unlock-link" onclick="openBuy('stats')">🔓 Ver Gráfico</span>
+            </div>
+
+            <div class="section-box">
+                <div class="section-title">🔗 Links</div>
+                <div id="edit-l-list"></div>
+                <button onclick="addItem('link')" style="width:100%; padding:15px; border:2px dashed #ccc; background:none; border-radius:20px; font-weight: 600;">+ Adicionar Botão</button>
+            </div>
+
+            <div class="section-box">
+                <div class="section-title">👑 Branding <span class="pro-label">PRO</span></div>
+                <div id="box-brand" class="pro-feature-locked">
+                    <label style="display:block; margin-bottom:10px; font-size:13px;"><input type="checkbox" id="c-hide-my"> Ocultar LinkHub.DAP</label>
+                    <input type="text" id="in-ub-name" placeholder="Sua Marca">
+                </div>
+                <span id="link-brand" class="unlock-link" onclick="openBuy('brand')">🔓 Customizar Marca</span>
+            </div>
+
+            <div class="section-box">
+                <div class="section-title">🎨 Visual</div>
+                <div class="color-picker-wrap">Fundo: <input type="color" id="col-bg"></div>
+                <div class="color-picker-wrap">Ondas: <input type="color" id="col-wave"></div>
+            </div>
+
+            <button onclick="save()" style="width:100%; padding:20px; background:#1a1a1a; color:white; font-weight:800; border-radius:22px; margin-bottom:60px;">✅ SALVAR E VOLTAR</button>
+        </div>
+    </div>
+
+    <div id="auth-modal" class="modal"><div class="modal-card">
+        <h3>Acesso</h3><input type="password" id="admin-pass" placeholder="Senha">
+        <div id="confirm-pass-box" style="display:none; margin-top:10px;"><input type="password" id="admin-confirm" placeholder="Confirme"></div>
+        <button onclick="handleAuth()" style="width:100%; padding:16px; background:#1a1a1a; color:white; border-radius:50px; margin-top:15px; font-weight:700;">ENTRAR</button>
+    </div></div>
+
+    <div id="buy-modal" class="modal"><div class="modal-card">
+        <h2 id="buy-title">Ativar PRO</h2>
+        <p style="font-size:11px; color:#666; margin-bottom:15px;">Insira o código de ativação.</p>
+        <input type="text" id="buy-key" placeholder="CÓDIGO" style="text-align:center; font-weight:bold;">
+        <button onclick="confirmPurchase()" style="width:100%; padding:16px; background:var(--pro-gold); color:white; border-radius:50px; margin-top:15px; font-weight:700;">DESBLOQUEAR</button>
+        <button onclick="closeModal('buy-modal')" style="background:none; color:#999; margin-top:10px;">Cancelar</button>
+    </div></div>
+
+    <div class="ocean"><div class="wave"></div></div>
+
+    <script>
+        const PRO_KEYS = { stats: "STATS25", videos: "VIDEOS25", featured: "BOOST25", brand: "BRAND25", master: "MASTER26" };
+        let activeBuy = "";
+        let chart = null;
+
+        let state = JSON.parse(localStorage.getItem('hub_master_v14')) || {
+            name: "Seu Nome", nameColor: "#1a1a1a", bio: "Sua bio aqui.", bioColor: "#6c757d",
+            bgColor: "#f8f9fa", waveColor: "#000000",
+            links: [{t: "WhatsApp", u: "#", clicks: 0, bg: "#ffffff", color: "#1a1a1a"}],
+            videos: [], ubName: "", hideMy: false,
+            featured: { t: "🔥 DESTAQUE", u: "#", bg: "#d4af37", tx: "#ffffff", active: false, clicks: 0 },
+            unlocked: { stats: false, videos: false, featured: false, brand: false }
+        };
+
+        function openAuthModal() {
+            const has = localStorage.getItem('hub_pass_v4');
+            document.getElementById('auth-modal').style.display = 'flex';
+            document.getElementById('confirm-pass-box').style.display = has ? 'none' : 'block';
+        }
+
+        function handleAuth() {
+            const has = localStorage.getItem('hub_pass_v4');
+            const p1 = document.getElementById('admin-pass').value;
+            if(!has) {
+                const p2 = document.getElementById('admin-confirm').value;
+                if(p1 !== p2) return alert("Senhas não batem!");
+                localStorage.setItem('hub_pass_v4', p1);
+            } else if(p1 !== has) return alert("Senha errada!");
+            closeModal('auth-modal'); document.getElementById('edit-panel').style.display = 'block';
+            syncAdminInputs();
+        }
+
+        function syncAdminInputs() {
+            document.getElementById('in-name').value = state.name;
+            document.getElementById('col-name').value = state.nameColor;
+            document.getElementById('in-bio').value = state.bio;
+            document.getElementById('col-bio').value = state.bioColor;
+            document.getElementById('col-bg').value = state.bgColor;
+            document.getElementById('col-wave').value = state.waveColor;
+            document.getElementById('in-feat-t').value = state.featured.t;
+            document.getElementById('in-feat-u').value = state.featured.u;
+            document.getElementById('col-feat-bg').value = state.featured.bg;
+            document.getElementById('col-feat-tx').value = state.featured.tx;
+            document.getElementById('c-feat-active').checked = state.featured.active;
+            document.getElementById('c-hide-my').checked = state.hideMy;
+            document.getElementById('in-ub-name').value = state.ubName;
+            refreshUI();
+        }
+
+        function refreshUI() {
+            for(let m in state.unlocked) {
+                const ok = state.unlocked[m];
+                if(document.getElementById('box-'+m)) {
+                    document.getElementById('box-'+m).classList.toggle('pro-feature-locked', !ok);
+                    document.getElementById('link-'+m).style.display = ok ? 'none' : 'block';
+                }
+            }
+            renderEditLists();
+            if(state.unlocked.stats) initChart();
+        }
+
+        function renderEditLists() {
+            const lC = document.getElementById('edit-l-list'); lC.innerHTML = '';
+            state.links.forEach((l, i) => {
+                lC.innerHTML += `<div class="section-box" style="background:white">
+                    <input type="text" value="${l.t}" oninput="state.links[${i}].t=this.value" placeholder="Título">
+                    <input type="text" value="${l.u}" oninput="state.links[${i}].u=this.value" placeholder="Link">
+                    <div class="color-picker-wrap">
+                        Fundo: <input type="color" value="${l.bg}" oninput="state.links[${i}].bg=this.value">
+                        Texto: <input type="color" value="${l.color}" oninput="state.links[${i}].color=this.value">
+                        <button onclick="state.links.splice(${i},1);renderEditLists()" style="margin-left:auto; color:red; background:none; font-weight:800;">X</button>
+                    </div>
+                </div>`;
+            });
+
+            const vC = document.getElementById('edit-v-list'); vC.innerHTML = '';
+            state.videos.forEach((v, i) => {
+                vC.innerHTML += `
+                <div class="video-input-item">
+                    <input type="text" value="${v}" oninput="state.videos[${i}]=this.value" placeholder="Link YouTube">
+                    <button class="remove-v-btn" onclick="state.videos.splice(${i},1);renderEditLists()">✕</button>
+                </div>`;
+            });
+        }
+
+        function save() {
+            state.name = document.getElementById('in-name').value;
+            state.nameColor = document.getElementById('col-name').value;
+            state.bio = document.getElementById('in-bio').value;
+            state.bioColor = document.getElementById('col-bio').value;
+            state.bgColor = document.getElementById('col-bg').value;
+            state.waveColor = document.getElementById('col-wave').value;
+            state.featured.t = document.getElementById('in-feat-t').value;
+            state.featured.u = document.getElementById('in-feat-u').value;
+            state.featured.bg = document.getElementById('col-feat-bg').value;
+            state.featured.tx = document.getElementById('col-feat-tx').value;
+            state.featured.active = document.getElementById('c-feat-active').checked;
+            state.hideMy = document.getElementById('c-hide-my').checked;
+            state.ubName = document.getElementById('in-ub-name').value;
+
+            localStorage.setItem('hub_master_v14', JSON.stringify(state));
+            renderView();
+            document.getElementById('edit-panel').style.display = 'none';
+            window.scrollTo(0,0);
+        }
+
+        function renderView() {
+            document.documentElement.style.setProperty('--bg-color', state.bgColor);
+            document.documentElement.style.setProperty('--wave-color', state.waveColor);
+            document.getElementById('d-name').innerText = state.name;
+            document.getElementById('d-name').style.color = state.nameColor;
+            document.getElementById('d-bio').innerText = state.bio;
+            document.getElementById('d-bio').style.color = state.bioColor;
+
+            if(state.unlocked.brand) {
+                document.getElementById('watermark').style.display = state.hideMy ? 'none' : 'block';
+                document.getElementById('user-brand').style.display = state.ubName ? 'block' : 'none';
+                document.getElementById('user-brand').innerText = state.ubName;
+                document.getElementById('user-brand').style.color = state.nameColor;
+            }
+
+            const fD = document.getElementById('f-container'); fD.innerHTML = '';
+            if(state.unlocked.featured && state.featured.active) {
+                fD.innerHTML = `<a href="${state.featured.u}" target="_blank" class="featured-button" style="background:${state.featured.bg}; color:${state.featured.tx}" onclick="state.featured.clicks++;saveData()">${state.featured.t}</a>`;
+            }
+
+            const lD = document.getElementById('l-container'); lD.innerHTML = '';
+            state.links.forEach((l, i) => {
+                lD.innerHTML += `<a href="${l.u}" target="_blank" class="link-button" style="background:${l.bg}; color:${l.color}" onclick="state.links[${i}].clicks++;saveData()">${l.t}</a>`;
+            });
+
+            const vD = document.getElementById('v-container'); vD.innerHTML = '';
+            if(state.unlocked.videos) {
+                state.videos.forEach(u => {
+                    const id = u.match(/(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w\-]{11})/);
+                    if(id) vD.innerHTML += `<div class="video-container"><iframe src="https://www.youtube.com/embed/${id[1]}"></iframe></div>`;
+                });
+            }
+        }
+
+        function confirmPurchase() {
+            const key = document.getElementById('buy-key').value;
+            if(key === PRO_KEYS[activeBuy]) {
+                if(activeBuy === 'master') for(let k in state.unlocked) state.unlocked[k] = true;
+                else state.unlocked[activeBuy] = true;
+                localStorage.setItem('hub_master_v14', JSON.stringify(state));
+                closeModal('buy-modal'); refreshUI();
+            } else alert("Código Inválido!");
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('clickChart').getContext('2d');
+            if(chart) chart.destroy();
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: [...state.links.map(l => l.t), "Destaque"],
+                    datasets: [{ label: 'Cliques', data: [...state.links.map(l => l.clicks), state.featured.clicks], backgroundColor: '#d4af37' }]
+                }
+            });
+        }
+
+        function addItem(t) {
+            if(t==='link') state.links.push({t: "Novo Botão", u: "#", clicks: 0, bg: "#ffffff", color: "#1a1a1a"});
+            else state.videos.push("");
+            renderEditLists();
+        }
+
+        function openBuy(m) { activeBuy = m; document.getElementById('buy-modal').style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        function saveData() { localStorage.setItem('hub_master_v14', JSON.stringify(state)); }
+
+        renderView();
+    </script>
+</body>
+</html>
